@@ -11,39 +11,51 @@ namespace SimpleShoppingCart.Helpers
     {
         public async Task<DBResultType> SaveDataInDB(RegistrationUserModel registrationUserModel)
         {
-            _context.LoginModel.AddAsync(new LoginModel()
+            await _context.LoginModel.AddAsync(new LoginModel()
             {
                 Login = registrationUserModel.Login,
-                Password = registrationUserModel.Password,
+                Password = PasswordHasher.Hash(registrationUserModel.Password),
                 Email = registrationUserModel.Email
             });
-            _context.SaveChangesAsync();
+            await _context.SaveChangesAsync();
 
             return 0;
         }
 
-        public async Task<bool> CheckUserContainsInDB(string login, string password)
+        public async Task<bool> UserExists(string login)
         {
-            if (_context.LoginModel.Where(x => x.Login == login)?.FirstOrDefault() != null || _context.LoginModel.Where(x => x.Password == password)?.FirstOrDefault() != null)
+            return await _context.LoginModel.AnyAsync(x => x.Login == login);
+        }
+
+        public async Task<bool> ValidateCredentials(string login, string password)
+        {
+            var user = await _context.LoginModel.FirstOrDefaultAsync(x => x.Login == login);
+            if (user == null || !PasswordHasher.Verify(password, user.Password, out var needsRehash))
             {
-                _logger.LogWarning("user registered");
-                return true;
+                _logger.LogWarning("Failed sign-in attempt for login {Login}", login);
+                return false;
             }
 
-            return false;
+            if (needsRehash)
+            {
+                // transparently upgrade a legacy plaintext password to a salted hash
+                user.Password = PasswordHasher.Hash(password);
+                await _context.SaveChangesAsync();
+            }
+
+            return true;
         }
 
         public async Task<bool> CheckAdminAuth(string login, string password)
         {
-            var adminAuth = _context.LoginModel.Where(x => x.Login == "admin").FirstOrDefault();
+            if (!string.Equals(login, "admin", StringComparison.OrdinalIgnoreCase))
+                return false;
 
-            if (adminAuth.Password == password)
-            {
-                _logger.LogWarning("admin detected");
-                return true;
-            }
+            if (!await ValidateCredentials(login, password))
+                return false;
 
-            return false;
+            _logger.LogWarning("admin detected");
+            return true;
         }
 
         public async Task<List<LoginModel>> UsersInDb()

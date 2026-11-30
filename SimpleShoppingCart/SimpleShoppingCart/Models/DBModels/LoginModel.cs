@@ -15,7 +15,8 @@ namespace SimpleShoppingCart.Models.DBModels
         [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
         public string Login { get; set; }
         [Required(ErrorMessage = "Password is required")]
-        [StringLength(50, ErrorMessage = "Password cannot be longer than 50 characters")]
+        // stores a salted PBKDF2 hash (about 80 characters), not the raw password
+        [StringLength(200)]
         [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
         public string Password { get; set; }
         public string? Email { get; set; }

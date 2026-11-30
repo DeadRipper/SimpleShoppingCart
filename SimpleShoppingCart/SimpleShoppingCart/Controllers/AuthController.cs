@@ -34,7 +34,7 @@ namespace SimpleShoppingCart.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> SignIn(SignInModel signIn)
         {
-            if (await _dBWorker.CheckUserContainsInDB(signIn.Login, signIn.Password))
+            if (await _dBWorker.ValidateCredentials(signIn.Login, signIn.Password))
             {
                 var claims = new List<Claim>
                 {
@@ -58,7 +58,7 @@ namespace SimpleShoppingCart.Controllers
                 return RedirectToAction("Me");
             }
 
-            ModelState.AddModelError(string.Empty, "Not registered");    
+            ModelState.AddModelError(string.Empty, "Invalid login or password");
             return View("SignInPageViews/SignIn");
         }
 
@@ -84,9 +84,9 @@ namespace SimpleShoppingCart.Controllers
                 return View("LoginPageViews/Login");
             }            
 
-            if(!await _dBWorker.CheckUserContainsInDB(loginModel.Login, loginModel.Password))
+            if (!await _dBWorker.UserExists(loginModel.Login))
             {
-                _dBWorker.SaveDataInDB(loginModel);
+                await _dBWorker.SaveDataInDB(loginModel);
 
                 var claims = new List<Claim>
                 {
