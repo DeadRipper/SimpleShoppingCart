@@ -1,12 +1,13 @@
 # SimpleShoppingCart
 
-An ASP.NET Core 9 MVC web shop: users sign up and sign in, browse products by supplier, and an admin area manages the catalogue. Data lives in SQL Server through EF Core.
+An ASP.NET Core 9 MVC web shop: users sign up and sign in and browse products by supplier, and an admin page lists purchased products. Data lives in SQL Server through EF Core.
 
 ## What it does
 
 - Registration and sign-in with cookie authentication (8-hour sliding session).
 - Passwords are hashed with PBKDF2-SHA256 (210,000 iterations, per-user salt). Legacy plaintext passwords are re-hashed on the next successful sign-in.
-- Product catalogue with vendor companies, a bought-products table and an admin page.
+- Product catalogue with vendor companies, and an admin page that lists the bought-products table.
+- Anti-forgery tokens on the sign-in, sign-up and sign-out POST actions.
 - EF Core migrations for the whole schema, including the widened password column.
 
 ## Tech stack
@@ -54,11 +55,12 @@ The suite has 24 tests covering `PasswordHasher`, `DBWorker` and `Validate`. EF 
 - **No end-to-end tests.** Controllers and views are not covered; the tests stop at the helper layer.
 - **Basic input validation.** `Validate` checks the sign-up and sign-in fields, but there are no rate limits or lockout after failed sign-ins.
 - **A `Dockerfile` exists but there is no Docker Compose and no CI.** The database has to be provided separately.
-- **Cart and checkout are early-stage.** The data model has a bought-products table, but the purchase flow is minimal.
+- **There is no cart or checkout flow yet.** The data model has a bought-products table and the admin page reads it, but nothing in the UI creates purchases; the checkout text on the About page is a placeholder.
 
 ## What I would do for production
 
-- Add account lockout and rate limiting on sign-in, plus anti-forgery checks on every POST.
+- Implement the cart and checkout flow, with anti-forgery checks on every state-changing POST.
+- Add account lockout and rate limiting on sign-in.
 - Add Docker Compose with SQL Server and a GitHub Actions workflow that builds and runs the tests.
 - Cover the controllers with integration tests (`WebApplicationFactory`).
 - Move secrets out of configuration files and into a secret store.
