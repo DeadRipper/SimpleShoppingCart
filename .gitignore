@@ -55,3 +55,4 @@ nunit-*.xml
 
 # Visual Studio Files
 *.vs/
+*.user
